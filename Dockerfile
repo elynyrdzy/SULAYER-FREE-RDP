@@ -12,6 +12,7 @@ RUN apt-get update \
         apache2-utils \
         ca-certificates \
         curl \
+        dbus \
         dbus-x11 \
         gettext-base \
         nginx \
@@ -32,7 +33,12 @@ RUN apt-get update \
     && useradd --create-home --shell /bin/bash sulayer \
     && usermod -aG sudo sulayer \
     && adduser xrdp ssl-cert \
-    && mkdir -p /run/dbus /run/nginx /run/xrdp /var/log/supervisor /home/sulayer/.vnc \
+    && mkdir -p \
+        /run/dbus \
+        /run/nginx \
+        /run/xrdp \
+        /var/log/supervisor \
+        /home/sulayer/.vnc \
     && chown -R sulayer:sulayer /home/sulayer \
     && chmod 1777 /tmp
 

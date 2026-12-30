@@ -54,7 +54,6 @@ RUN chmod 0755 \
         /usr/local/bin/start-vnc.sh \
         /usr/local/bin/start-xfce-vnc.sh \
         /etc/xrdp/startwm.sh \
-    && sed -i 's/^port=.*/port=3389/' /etc/xrdp/xrdp.ini \
     && sed -i 's/^#\?KillDisconnected=.*/KillDisconnected=true/' /etc/xrdp/sesman.ini \
     && sed -i 's/^#\?DisconnectedTimeLimit=.*/DisconnectedTimeLimit=300/' /etc/xrdp/sesman.ini \
     && sed -i 's/^#\?IdleTimeLimit=.*/IdleTimeLimit=0/' /etc/xrdp/sesman.ini

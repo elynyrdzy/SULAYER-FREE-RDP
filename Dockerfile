@@ -1,4 +1,4 @@
-FROM debian:12-slim
+FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PORT=8080 \
@@ -15,6 +15,7 @@ RUN apt-get update \
         dbus \
         dbus-x11 \
         gettext-base \
+        librsvg2-common \
         nginx \
         novnc \
         procps \

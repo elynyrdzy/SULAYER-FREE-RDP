@@ -1,6 +1,6 @@
 # SULAYER FREE RDP
 
-A Debian 12 XFCE remote desktop container designed for personal development and testing on Railway.
+An Ubuntu 24.04 XFCE remote desktop container designed for personal development and testing on Railway.
 
 It supports:
 

@@ -35,6 +35,12 @@ if [[ ! "$VNC_GEOMETRY" =~ ^[0-9]{3,5}x[0-9]{3,5}$ ]]; then
     exit 1
 fi
 
+export BROWSER_DESKTOP="${BROWSER_DESKTOP:-true}"
+if [[ "$BROWSER_DESKTOP" != "true" && "$BROWSER_DESKTOP" != "false" ]]; then
+    echo "ERROR: BROWSER_DESKTOP must be true or false." >&2
+    exit 1
+fi
+
 printf '%s:%s\n' "$REMOTE_USER" "$REMOTE_PASSWORD" | chpasswd
 
 WEB_PASSWORD="${WEB_PASSWORD:-$REMOTE_PASSWORD}"

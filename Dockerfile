@@ -4,6 +4,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PORT=8080 \
     REMOTE_USER=sulayer \
     VNC_GEOMETRY=1600x900 \
+    BROWSER_DESKTOP=true \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8
 
@@ -49,15 +50,17 @@ COPY start-xfce-vnc.sh /usr/local/bin/start-xfce-vnc.sh
 COPY startwm.sh /etc/xrdp/startwm.sh
 COPY supervisord.conf /etc/supervisor/conf.d/sulayer.conf
 COPY nginx.conf /etc/nginx/nginx.conf.template
+COPY xfwm4.xml /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
 
 RUN chmod 0755 \
         /usr/local/bin/start.sh \
         /usr/local/bin/start-vnc.sh \
         /usr/local/bin/start-xfce-vnc.sh \
         /etc/xrdp/startwm.sh \
-    && sed -i 's/^#\?KillDisconnected=.*/KillDisconnected=true/' /etc/xrdp/sesman.ini \
-    && sed -i 's/^#\?DisconnectedTimeLimit=.*/DisconnectedTimeLimit=300/' /etc/xrdp/sesman.ini \
-    && sed -i 's/^#\?IdleTimeLimit=.*/IdleTimeLimit=0/' /etc/xrdp/sesman.ini
+    && sed -i 's/^#\?KillDisconnected=.*/KillDisconnected=false/' /etc/xrdp/sesman.ini \
+    && sed -i 's/^#\?DisconnectedTimeLimit=.*/DisconnectedTimeLimit=0/' /etc/xrdp/sesman.ini \
+    && sed -i 's/^#\?IdleTimeLimit=.*/IdleTimeLimit=0/' /etc/xrdp/sesman.ini \
+    && sed -i 's/^max_bpp=.*/max_bpp=16/' /etc/xrdp/xrdp.ini
 
 EXPOSE 8080 3389
 

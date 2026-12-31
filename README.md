@@ -69,7 +69,12 @@ Optional variables:
 ```text
 WEB_PASSWORD=a-separate-browser-password
 VNC_GEOMETRY=1600x900
+BROWSER_DESKTOP=false
 ```
+
+`BROWSER_DESKTOP=false` turns off the browser desktop to save memory when you only use RDP.
+
+Disconnected RDP sessions stay open, so apps keep running until the container restarts.
 
 When `WEB_PASSWORD` is omitted, browser login uses `REMOTE_PASSWORD`.
 

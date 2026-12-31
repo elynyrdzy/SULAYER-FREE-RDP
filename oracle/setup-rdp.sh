@@ -30,6 +30,15 @@ printf 'Package: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' \
 apt-get update
 apt-get install -y firefox
 
+# Tools dasar pemrograman: Python, Git, compiler, dan alat terminal
+apt-get install -y --no-install-recommends \
+    git wget zip unzip nano vim htop jq tmux openssh-client gnupg \
+    build-essential python3 python3-pip python3-venv python3-dev
+
+# Node.js LTS (termasuk npm) dari NodeSource, tersedia untuk ARM
+curl -fsSL https://deb.nodesource.com/setup_26.x | bash -
+apt-get install -y nodejs
+
 id "$RDP_USER" >/dev/null 2>&1 || useradd -m -s /bin/bash "$RDP_USER"
 usermod -aG sudo "$RDP_USER"
 printf '%s:%s\n' "$RDP_USER" "$RDP_PASSWORD" | chpasswd

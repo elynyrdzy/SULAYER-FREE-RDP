@@ -65,6 +65,17 @@ XML
 sed -i 's/^max_bpp=.*/max_bpp=16/' /etc/xrdp/xrdp.ini
 sed -i 's/^#\?KillDisconnected=.*/KillDisconnected=false/' /etc/xrdp/sesman.ini
 
+# Swap 2 GB sebagai cadangan saat RAM penuh
+if [ ! -f /swapfile ] && ! systemd-detect-virt --container --quiet; then
+    fallocate -l 2G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    echo 'vm.swappiness=10' > /etc/sysctl.d/99-swap.conf
+    sysctl -p /etc/sysctl.d/99-swap.conf
+fi
+
 # Blokir tebak-password (fail2ban membaca log xrdp)
 cat > /etc/fail2ban/filter.d/xrdp-local.conf <<'F2B'
 [Definition]

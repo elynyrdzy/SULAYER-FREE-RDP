@@ -26,7 +26,9 @@ RUN apt-get update \
         tigervnc-tools \
         websockify \
         xfce4 \
-        xfce4-goodies \
+        mousepad \
+        xfce4-taskmanager \
+        xfce4-terminal \
         xorg \
         xorgxrdp \
         xrdp \
@@ -50,13 +52,16 @@ COPY start-xfce-vnc.sh /usr/local/bin/start-xfce-vnc.sh
 COPY startwm.sh /etc/xrdp/startwm.sh
 COPY supervisord.conf /etc/supervisor/conf.d/sulayer.conf
 COPY nginx.conf /etc/nginx/nginx.conf.template
-COPY xfwm4.xml /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
+COPY xfwm4.xml xfce4-session.xml xfce4-panel.xml /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/
 
 RUN chmod 0755 \
         /usr/local/bin/start.sh \
         /usr/local/bin/start-vnc.sh \
         /usr/local/bin/start-xfce-vnc.sh \
         /etc/xrdp/startwm.sh \
+    && rm -f /etc/xdg/autostart/xfce4-notifyd.desktop \
+        /etc/xdg/autostart/xscreensaver.desktop \
+        /etc/xdg/autostart/xfce4-clipman-plugin-autostart.desktop \
     && sed -i 's/^#\?KillDisconnected=.*/KillDisconnected=false/' /etc/xrdp/sesman.ini \
     && sed -i 's/^#\?DisconnectedTimeLimit=.*/DisconnectedTimeLimit=0/' /etc/xrdp/sesman.ini \
     && sed -i 's/^#\?IdleTimeLimit=.*/IdleTimeLimit=0/' /etc/xrdp/sesman.ini \

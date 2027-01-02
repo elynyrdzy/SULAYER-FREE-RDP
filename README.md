@@ -245,3 +245,7 @@ MIT
 ---
 
 Made for **SULAYER**.
+
+## Data tetap ada setelah deploy ulang
+
+Pasang volume Railway di `/home/sulayer`. File, pengaturan desktop, dan riwayat terminal tersimpan di sana. Program yang sedang berjalan, jendela yang terbuka, dan paket yang dipasang dengan `apt` tidak ikut tersimpan.

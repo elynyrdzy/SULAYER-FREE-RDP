@@ -60,6 +60,12 @@ chmod 0640 /etc/nginx/.htpasswd
 chown root:www-data /etc/nginx/.htpasswd
 unset REMOTE_PASSWORD WEB_PASSWORD
 
+# /home/sulayer adalah volume Railway: isi awal disalin tanpa menimpa data lama.
+cp -r --update=none /etc/skel/. "/home/${REMOTE_USER}/"
+# Simpan riwayat terminal setiap perintah, agar tidak hilang saat restart.
+grep -q 'history -a' "/home/${REMOTE_USER}/.bashrc" \
+    || echo 'PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"' >> "/home/${REMOTE_USER}/.bashrc"
+
 cat > "/home/${REMOTE_USER}/.xsession" <<'SESSION'
 #!/bin/sh
 unset DBUS_SESSION_BUS_ADDRESS

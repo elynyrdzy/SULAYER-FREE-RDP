@@ -4,20 +4,18 @@ An Ubuntu 24.04 XFCE remote desktop container designed for personal development 
 
 It supports:
 
-- Browser desktop through noVNC over a Railway HTTPS domain
 - Windows Remote Desktop through XRDP and a Railway TCP Proxy
 - A non-root Linux account named `sulayer`
-- Passwords supplied through Railway variables instead of hardcoded credentials
-- Supervisor-managed desktop, VNC, XRDP, D-Bus, WebSocket proxy, and Nginx processes
+- A password supplied through a Railway variable instead of a hardcoded credential
+- Supervisor-managed XFCE, XRDP, D-Bus, and a small health-check web server
+- Memory protection: `earlyoom`, a cgroup memory guard, and low-RAM browser settings
 - A Railway health-check endpoint at `/health`
 
-> Use this only for systems and Railway projects that you own or are authorized to administer. Do not use it to bypass platform limits, expose third-party systems, or provide anonymous public remote access.
+> Use this only for systems and Railway projects that you own or are authorized to administer. Do not use it to bypass platform limits or expose third-party systems.
 
 ## Important limitation
 
-The browser connection and the Windows RDP connection create separate XFCE sessions. Files saved in `/home/sulayer` are shared, but open windows are not mirrored between the two sessions.
-
-Railway containers may restart, sleep, or lose non-persistent filesystem data depending on the project configuration and plan. Attach a Railway Volume if you require persistent files.
+Railway containers may restart, sleep, or lose non-persistent filesystem data depending on the project configuration and plan. The home directory is `/workspace`, on the container disk, which is usually about 24 GB. This data is not persistent. Attach a Railway Volume at `/workspace` if you require persistent files. The volume size depends on your plan and is usually smaller than the container disk.
 
 ## Repository files
 
@@ -25,9 +23,9 @@ Railway containers may restart, sleep, or lose non-persistent filesystem data de
 .
 ├── Dockerfile
 ├── start.sh
-├── start-vnc.sh
-├── start-xfce-vnc.sh
 ├── startwm.sh
+├── memory-guard.sh
+├── chromium-lowmem
 ├── supervisord.conf
 ├── nginx.conf
 ├── railway.json
@@ -64,39 +62,15 @@ Requirements:
 - No newline characters
 - Do not commit the password to GitHub
 
-Optional variables:
+Optional variable:
 
 ```text
-WEB_PASSWORD=a-separate-browser-password
-VNC_GEOMETRY=1600x900
-BROWSER_DESKTOP=false
+PORT=8080
 ```
-
-`BROWSER_DESKTOP=false` turns off the browser desktop to save memory when you only use RDP.
-
-Disconnected RDP sessions stay open, so apps keep running until the container restarts.
-
-When `WEB_PASSWORD` is omitted, browser login uses `REMOTE_PASSWORD`.
 
 `PORT` is normally supplied automatically by Railway. The image defaults to `8080` when it is not supplied.
 
-### 4. Create the browser domain
-
-In the Railway service:
-
-1. Open **Settings**.
-2. Find **Networking** → **Public Networking**.
-3. Click **Generate Domain**.
-4. Open the generated HTTPS URL.
-
-Browser credentials:
-
-```text
-Username: sulayer
-Password: WEB_PASSWORD, or REMOTE_PASSWORD when WEB_PASSWORD is not set
-```
-
-The URL redirects to noVNC and connects automatically to the internal XFCE desktop.
+Disconnected RDP sessions stay open, so apps keep running until the container restarts.
 
 ## Connect from Windows Remote Desktop
 
@@ -151,6 +125,16 @@ A successful response is:
 ok
 ```
 
+The web server only serves `/health`. It does not serve a desktop.
+
+## Memory protection
+
+- `earlyoom` stops the largest browser process when memory gets low. It prefers browsers and avoids the desktop, XRDP, Nginx, and supervisor processes.
+- `memory-guard.sh` reads the container memory use and limit (cgroup v2 `memory.current` and `memory.max`). It acts only when `memory.current` is at 95% of the limit and `memory.pressure` shows real pressure (`some avg10` of 20 or more). Then it stops the largest browser process, so one tab or app does not crash the whole desktop. If `memory.pressure` is not available, it acts only at 98%. A 30-second cooldown prevents repeated kills.
+- Firefox profiles get a `user.js` file that limits content processes to 2 and turns off graphics acceleration. It is written again at each start.
+- `chromium` is a wrapper in `/usr/local/bin`. It runs Chromium or Chrome with `--renderer-process-limit=2 --disable-dev-shm-usage --disable-gpu`.
+- Node.js is not limited.
+
 ## Local Docker test
 
 Build:
@@ -164,18 +148,10 @@ Run:
 ```bash
 docker run --rm \
   -e REMOTE_PASSWORD='replace-with-a-strong-password' \
-  -e WEB_PASSWORD='replace-with-another-strong-password' \
-  -e VNC_GEOMETRY='1600x900' \
   -p 8080:8080 \
   -p 3389:3389 \
   --shm-size=1g \
   sulayer-free-rdp
-```
-
-Open the browser desktop at:
-
-```text
-http://localhost:8080
 ```
 
 Connect from Windows RDP to:
@@ -184,37 +160,22 @@ Connect from Windows RDP to:
 localhost:3389
 ```
 
-For local Docker use, `--shm-size=1g` is recommended. Railway controls the container runtime, so this flag cannot be set from the Dockerfile.
-
 ## Security design
 
 - Root login is not enabled.
-- SSH and Bore are not installed.
+- SSH is not installed.
 - No password is stored in the repository or Docker image.
-- Browser access is protected by Nginx Basic Authentication.
-- TigerVNC listens only on `127.0.0.1` inside the container.
 - XRDP uses the non-root `sulayer` account.
-- Railway terminates HTTPS for the browser domain.
+- The health server only answers `/health`.
+- Port 3389 is exposed only through Railway's TCP Proxy.
 
-For a public deployment, use a long unique password and do not share the generated URLs or TCP proxy address.
+For a public deployment, use a long unique password and do not share the generated TCP proxy address.
 
 ## Troubleshooting
 
 ### Deployment says `REMOTE_PASSWORD` is missing
 
 Add `REMOTE_PASSWORD` in Railway **Variables**, then redeploy.
-
-### Browser shows Application Failed to Respond
-
-Confirm that Railway's generated public domain targets the service port represented by `PORT`. Check deployment logs for an Nginx configuration or process startup error.
-
-### Browser login works but the desktop does not connect
-
-Check the deployment logs for `vnc` and `websockify`. The expected internal chain is:
-
-```text
-Browser → Railway HTTPS → Nginx → websockify → TigerVNC :1 → XFCE
-```
 
 ### Windows RDP cannot connect
 
@@ -228,15 +189,15 @@ Confirm that:
 
 ### XRDP connects and immediately closes
 
-Read the Railway deployment logs and look for `xrdp-sesman`, `Xorg`, PAM, or XFCE errors. A restricted hosting container may not support every XRDP/Xorg operation even when browser noVNC works.
+Read the Railway deployment logs and look for `xrdp-sesman`, `Xorg`, PAM, or XFCE errors. A restricted hosting container may not support every XRDP/Xorg operation.
 
 ### Files disappear after redeployment
 
-Attach a Railway Volume and mount it at a persistent path, such as `/home/sulayer`. Verify ownership after mounting so the `sulayer` user can write to it.
+The home directory is `/workspace` on the container disk. It is large, but it is not persistent. To keep files across redeployments, attach a Railway Volume and mount it at `/workspace`. `start.sh` fixes ownership at each start. Note that the volume size depends on your plan and is usually smaller than the container disk.
 
-## Why Bore was removed
+## Direktori home dan penyimpanan
 
-The original project exposed SSH through a public Bore tunnel and used a hardcoded root password. This version removes that design. Railway already supports an HTTPS public domain for the browser and an optional managed TCP Proxy for XRDP, so an additional anonymous tunnel is unnecessary.
+Direktori home user `sulayer` adalah `/workspace` di disk container. Ukurannya besar (sekitar 24 GB), tetapi datanya hilang saat redeploy atau restart. Jika butuh data tetap, pasang volume Railway di `/workspace`. Ukuran volume tergantung plan dan biasanya lebih kecil, misalnya 0.5 GB di Free/Trial dan 5 GB di Hobby. File lama yang tersimpan di volume lama (`/home/sulayer`) bisa disalin sekali dengan `cp -a /home/sulayer/. /workspace/`.
 
 ## License
 
@@ -245,7 +206,3 @@ MIT
 ---
 
 Made for **SULAYER**.
-
-## Data tetap ada setelah deploy ulang
-
-Pasang volume Railway di `/home/sulayer`. File, pengaturan desktop, dan riwayat terminal tersimpan di sana. Program yang sedang berjalan, jendela yang terbuka, dan paket yang dipasang dengan `apt` tidak ikut tersimpan.

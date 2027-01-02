@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Jalankan Chromium/Chrome dengan batas proses dan tanpa /dev/shm.
+set -euo pipefail
+
+for bin in \
+    /usr/bin/chromium \
+    /usr/bin/chromium-browser \
+    /usr/bin/google-chrome \
+    /usr/bin/google-chrome-stable; do
+    if [ -x "$bin" ]; then
+        exec "$bin" \
+            --renderer-process-limit=2 \
+            --disable-dev-shm-usage \
+            --disable-gpu \
+            "$@"
+    fi
+done
+
+echo "Chromium/Chrome tidak ditemukan. Pasang dulu, atau jalankan browser lain." >&2
+exit 1
